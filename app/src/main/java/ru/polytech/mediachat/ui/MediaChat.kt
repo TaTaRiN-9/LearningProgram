@@ -2,11 +2,9 @@ package ru.polytech.mediachat.ui
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 
 import kotlinx.coroutines.launch
 import android.text.format.DateFormat
@@ -26,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -34,13 +33,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -80,13 +81,13 @@ import java.util.Date
 private val chatColors = lightColorScheme(
     primary = Color(0xFF5333AD),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE5DCFF),
+    primaryContainer = Color(0xFFE7DBFA),
     onPrimaryContainer = Color(0xFF29175D),
-    background = Color(0xFFF2EEFB),
-    surface = Color(0xFFFFFCFF),
+    background = Color(0xFFF7F2FC),
+    surface = Color(0xFFFFF9FF),
     onSurface = Color(0xFF211631),
     onSurfaceVariant = Color(0xFF514567),
-    surfaceVariant = Color(0xFFEBE3F9),
+    surfaceVariant = Color(0xFFEDE5F6),
     outline = Color(0xFF827393),
     outlineVariant = Color(0xFFDED2F1)
 )
@@ -130,12 +131,15 @@ private fun ChatList(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(Modifier.widthIn(max = 680.dp).fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF392274), chatColors.primary))).padding(24.dp)) {
+        Column(Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 20.dp)) {
+            Box(Modifier.heightIn(min = 64.dp), contentAlignment = Alignment.CenterStart) {
+                Text("MediaChat", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            }
             Text(
-                "MediaChat",
-                color = chatColors.onPrimary,
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.SemiBold
+                "Чаты",
+                modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold
             )
         }
         when {
@@ -146,8 +150,8 @@ private fun ChatList(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(state.chats, key = { it.chat.id }) { summary ->
-                    ChatRow(summary) { openChat(summary.chat) }
+                itemsIndexed(state.chats, key = { _, summary -> summary.chat.id }) { index, summary ->
+                    ChatRow(summary, emphasized = index == 0) { openChat(summary.chat) }
                 }
             }
         }
@@ -155,20 +159,20 @@ private fun ChatList(
 }
 
 @Composable
-private fun ChatRow(summary: ChatSummary, onClick: () -> Unit) {
+private fun ChatRow(summary: ChatSummary, emphasized: Boolean, onClick: () -> Unit) {
     val latest = summary.latest
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = chatColors.surface,
+        color = if (emphasized) chatColors.primaryContainer else chatColors.surface,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier.clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 16.dp),
+                .heightIn(min = 80.dp).padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Avatar(summary.chat.initials)
+            Avatar(summary.chat.initials, emphasized)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     summary.chat.title,
@@ -197,12 +201,15 @@ private fun ChatRow(summary: ChatSummary, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Avatar(initials: String) {
+private fun Avatar(initials: String, emphasized: Boolean) {
     Box(
-        modifier = Modifier.size(44.dp).background(chatColors.primaryContainer, CircleShape),
+        modifier = Modifier.size(48.dp).background(
+            if (emphasized) chatColors.primary else chatColors.primaryContainer,
+            RoundedCornerShape(20.dp)
+        ),
         contentAlignment = Alignment.Center
     ) {
-        Text(initials, color = chatColors.onPrimaryContainer, fontWeight = FontWeight.SemiBold)
+        Text(initials, color = if (emphasized) chatColors.onPrimary else chatColors.primary, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -223,18 +230,21 @@ private fun Conversation(
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        Surface(color = chatColors.surface) {
+        Surface(color = chatColors.background) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(
+                FilledIconButton(
                     onClick = close,
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = chatColors.surfaceVariant,
+                        contentColor = chatColors.primary
+                    ),
                     modifier = Modifier.semantics { contentDescription = "Назад" }
                 ) {
                     BackArrow()
                 }
-                Avatar(chat.initials)
                 Spacer(Modifier.width(12.dp))
                 Text(
                     chat.title,
@@ -244,14 +254,13 @@ private fun Conversation(
                 )
             }
         }
-        HorizontalDivider(color = chatColors.outlineVariant)
 
         when {
             state.loading -> Loading(Modifier.weight(1f))
             state.messages.isEmpty() && state.error != null ->
                 LoadError(state.error, retry, Modifier.weight(1f))
             else -> {
-                Box(Modifier.weight(1f).fillMaxWidth().background(Brush.verticalGradient(listOf(chatColors.background, chatColors.primaryContainer))), contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     if (state.messages.isEmpty()) {
                         Text("Пока нет сообщений", color = chatColors.onSurfaceVariant)
                     } else {
@@ -277,8 +286,7 @@ private fun Conversation(
                 }
             }
         }
-        HorizontalDivider(color = chatColors.outlineVariant)
-        Surface(color = chatColors.surface) {
+        Surface(color = chatColors.background) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (state.error != null && state.messages.isNotEmpty()) {
                     Text(
@@ -298,13 +306,17 @@ private fun Conversation(
                         label = { Text("Сообщение") },
                         enabled = !state.loading && !state.sending,
                         maxLines = 4,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = chatColors.surface,
+                            unfocusedContainerColor = chatColors.surface
+                        ),
                         modifier = Modifier.weight(1f)
                     )
                     FilledIconButton(
                         onClick = { send(chat.id, draft) { draft = "" } },
                         enabled = draft.isNotBlank() && !state.loading && !state.sending,
-                        modifier = Modifier.padding(bottom = 2.dp)
+                        modifier = Modifier.size(56.dp)
                             .semantics { contentDescription = "Отправить" }
                     ) {
                         SendArrow(MaterialTheme.colorScheme.onPrimary)
@@ -323,37 +335,30 @@ private fun MessageBubble(message: Message) {
     ) {
         Surface(
             modifier = Modifier.widthIn(max = 330.dp).fillMaxWidth(.83f),
-            shape = RoundedCornerShape(
-                topStart = 18.dp,
-                topEnd = 18.dp,
-                bottomStart = if (message.isMine) 18.dp else 5.dp,
-                bottomEnd = if (message.isMine) 5.dp else 18.dp
-            ),
+            shape = RoundedCornerShape(20.dp),
             color = if (message.isMine) chatColors.primaryContainer else chatColors.surface
         ) {
             Column(
                 Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                if (!message.isMine) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        message.author,
+                        if (message.isMine) "Вы" else message.author,
                         color = chatColors.primary,
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
                     )
+                    Text(messageTime(message.timeMillis), color = chatColors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall)
                 }
                 if (message.kind == MessageKind.Text) {
                     Text(message.body, style = MaterialTheme.typography.bodyLarge)
                 } else {
                     AttachmentCard(message)
                 }
-                Text(
-                    messageTime(message.timeMillis),
-                    color = chatColors.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.align(Alignment.End)
-                )
+
             }
         }
     }
@@ -365,7 +370,7 @@ private fun AttachmentCard(message: Message) {
     if (opened) AttachmentPreview(message) { opened = false }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val shape = CutCornerShape(topEnd = 10.dp, bottomStart = 10.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
         Modifier.fillMaxWidth().clip(shape)
             .background(if (pressed) chatColors.primaryContainer else chatColors.surfaceVariant)
